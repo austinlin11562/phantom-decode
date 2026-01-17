@@ -1,0 +1,19 @@
+package org.firstinspires.ftc.teamcode.teleOpTests;
+
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Servo;
+
+@TeleOp(name="servo zero")
+public class servoZero extends LinearOpMode {
+    @Override
+    public void runOpMode() throws InterruptedException {
+        Servo servo = hardwareMap.get(Servo.class,"servo");
+        servo.setPosition(0);
+        waitForStart();
+        while(opModeIsActive()){
+            telemetry.addData("Servo pos: ",servo.getPosition());
+            telemetry.update();
+        }
+    }
+}
