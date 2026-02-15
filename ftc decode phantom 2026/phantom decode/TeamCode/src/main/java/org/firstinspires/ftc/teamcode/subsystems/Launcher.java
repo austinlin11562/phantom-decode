@@ -123,6 +123,7 @@ public class Launcher extends LinearOpMode {
 
         launch1.setVelocity(flywheelSpeed, AngleUnit.RADIANS);
         launch2.setVelocity(flywheelSpeed, AngleUnit.RADIANS);
+
         intake2.setVelocity(36000, AngleUnit.DEGREES); ///this is the max speed of the motor I believe
 
         findLaunchStats(ll);

@@ -25,6 +25,7 @@ public class robotTeleOp extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         //init
+
         DcMotorEx frontLeft = hardwareMap.get(DcMotorEx.class,"fl");
         DcMotorEx frontRight = hardwareMap.get(DcMotorEx.class,"fr");
         DcMotorEx backLeft = hardwareMap.get(DcMotorEx.class,"bl");
@@ -45,7 +46,7 @@ public class robotTeleOp extends LinearOpMode {
         GamepadEx driver1 = new GamepadEx(gamepad1);
         GamepadEx driver2 = new GamepadEx(gamepad2);
 
-        Robot.init(hardwareMap,this,true);
+        Robot.init(hardwareMap,this,true,1);
 //        Robot.poker.init(driver1);
 
 //        DcMotorEx shooter = hardwareMap.get(DcMotorEx.class,"shoot");

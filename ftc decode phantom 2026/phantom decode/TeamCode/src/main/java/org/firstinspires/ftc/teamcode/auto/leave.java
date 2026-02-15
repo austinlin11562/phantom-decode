@@ -36,7 +36,7 @@ public class leave extends LinearOpMode {
         backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
 
-        Robot.init(hardwareMap,this,true);
+        Robot.init(hardwareMap,this,true,1);
 
         boolean reset = false;
         frontLeft.setPower(0);

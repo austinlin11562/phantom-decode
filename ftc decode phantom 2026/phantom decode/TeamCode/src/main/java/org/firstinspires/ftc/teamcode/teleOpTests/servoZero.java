@@ -12,6 +12,14 @@ public class servoZero extends LinearOpMode {
         servo.setPosition(0);
         waitForStart();
         while(opModeIsActive()){
+
+            if (gamepad1.a){
+                servo.setPosition(210.0/1800.0);
+            }
+
+            if (gamepad1.b){
+                servo.setPosition(0.0);
+            }
             telemetry.addData("Servo pos: ",servo.getPosition());
             telemetry.update();
         }

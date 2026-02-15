@@ -8,11 +8,17 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.base.Robot;
+import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 
 @TeleOp(name="test teleop")
 public class testTeleop extends LinearOpMode {
+    ElapsedTime extendTime;
+    ElapsedTime retractTime;
+    ElapsedTime spoolTime;
+
     @Override
     public void runOpMode() throws InterruptedException {
         DcMotorEx frontLeft = hardwareMap.get(DcMotorEx.class,"fl");
@@ -35,23 +41,30 @@ public class testTeleop extends LinearOpMode {
         GamepadEx driver1 = new GamepadEx(gamepad1);
 //        GamepadEx driver2 = new GamepadEx(gamepad2);
 
-        Robot.init(hardwareMap,this,true);
+        Robot.init(hardwareMap,this,true,1);
+        LauncherSubsystem launcher = new LauncherSubsystem(frontLeft,frontRight,backLeft,backRight,hardwareMap);
 //        DcMotorEx shooter = hardwareMap.get(DcMotorEx.class,"shoot");
 //        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 //        CRServo poker = hardwareMap.get(CRServo.class,"poker");
         telemetry.addData("Status: ","initialized");
         telemetry.update();
 
+        Robot.gate.open();
+
 
 //        ButtonReader resetButton = new ButtonReader(driver1,GamepadKeys.Button.LEFT_BUMPER);
         ButtonReader pokerButton = new ButtonReader(driver1,GamepadKeys.Button.LEFT_BUMPER);
         ButtonReader shootButton = new ButtonReader(driver1, GamepadKeys.Button.X);
         ButtonReader shootIntakeButton = new ButtonReader(driver1, GamepadKeys.Button.B);
+        ButtonReader outtakeButton = new ButtonReader(driver1, GamepadKeys.Button.RIGHT_BUMPER);
+//        ButtonReader gateButton = new ButtonReader(driver1, GamepadKeys.Button.A);
 
         waitForStart();
 
         boolean shootOn = false;
         boolean shootIntakeOn = false;
+        boolean gateClosed = false;
+
 //        boolean lastY = false;
 //        boolean currentY;
 //        boolean lastX = false;
@@ -73,6 +86,7 @@ public class testTeleop extends LinearOpMode {
 //            double movementPower = driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.1 ? 0.4 : 0.8;
 //            Robot.mecanumDrive.drive(magnitude,theta,turn,movementPower,Robot.getVoltage());
 //            odo.update();
+
             double forward = driver1.getLeftY();
             double strafe = driver1.getLeftX();
             double turn = driver1.getRightX();
@@ -88,11 +102,20 @@ public class testTeleop extends LinearOpMode {
             //strafe*Math.sin(heading) + forward*Math.cos(heading);
 //
             double movementPower = driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.1 ? 0.4 : 0.8;
+//            if (!aimButton.isDown()) {
+            frontLeft.setPower((movementPower) * (globalForward + globalStrafe + turn));
+            frontRight.setPower((movementPower) * (globalForward - globalStrafe - turn));
+            backLeft.setPower((movementPower) * (globalForward - globalStrafe + turn));
+            backRight.setPower((movementPower) * (globalForward + globalStrafe - turn));
 
-            frontLeft.setPower((movementPower)*(globalForward + globalStrafe + turn));
-            frontRight.setPower((movementPower)*(globalForward - globalStrafe - turn));
-            backLeft.setPower((movementPower)*(globalForward - globalStrafe + turn));
-            backRight.setPower((movementPower)*(globalForward + globalStrafe - turn));
+//
+//            if (aimButton.wasJustPressed()){
+//                launcher.rotateToTarget(10);
+//            }
+//            if (aimButton.wasJustReleased()){
+//                launcher.stopDriveMotors();
+//            }
+//            aimButton.readValue();
 
 
 //            currentY = gamepad2.y;
@@ -101,19 +124,19 @@ public class testTeleop extends LinearOpMode {
 //                Robot.poker.toggle();
 //            }
 //            lastY = currentY;
-            if (pokerButton.isDown()){
-//                if (pokerExtended){
-//                    Robot.poker.retract();
-//
-//                }else{
-//                    Robot.poker.extend();
-//                }
-//                pokerExtended =!pokerExtended;
-                Robot.pokerMotor.roll();
-            }else{
-                Robot.pokerMotor.stop();
-            }
-            pokerButton.readValue();
+//            if (pokerButton.isDown()){
+////                if (pokerExtended){
+////                    Robot.poker.retract();
+////
+////                }else{
+////                    Robot.poker.extend();
+////                }
+////                pokerExtended =!pokerExtended;
+//                Robot.pokerMotor.roll();
+//            }else{
+//                Robot.pokerMotor.stop();
+//            }
+//            pokerButton.readValue();
 
 
 
@@ -123,36 +146,69 @@ public class testTeleop extends LinearOpMode {
 //            }
 //            lastX = currentX;
 
-            double shootPower = driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.1 ? 0.5 : 0.875;
+            double shootPower = driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.1 ? 0.5 : 0.7;
 
-            if (shootButton.wasJustReleased()){
-                if (!shootOn){
-                    Robot.shooter.spin(shootPower);
-                }else{
-                    Robot.shooter.stop();
+            if (driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)> 0.5){
+                Robot.shooter.spin(0.7);
+                shootOn = true;
+                if (extendTime == null){
+                    extendTime = new ElapsedTime();
+                }else if (extendTime.milliseconds() > 800){
+                    Robot.gate.open();
                 }
-                shootOn = !shootOn;
-            }
-            shootButton.readValue();
-
-            if (shootIntakeButton.wasJustReleased()){
-                if (!shootOn && !shootIntakeOn){
-                    Robot.shooter.shootIntake();
-                }else{
+                retractTime = null;
+            }else{
+                Robot.gate.close();
+                if (retractTime == null){
+                    retractTime = new ElapsedTime();
+                }else if (retractTime.milliseconds() > 1500){
                     Robot.shooter.stop();
+                    shootOn = false;
                 }
-                shootIntakeOn = !shootIntakeOn;
+                extendTime = null;
+
             }
-            shootIntakeButton.readValue();
 
-
-
+//            if (shootIntakeButton.wasJustReleased()){
+//                if (!shootOn && !shootIntakeOn){
+//                    Robot.shooter.shootIntake();
+//                }else{
+//                    Robot.shooter.stop();
+//                }
+//                shootIntakeOn = !shootIntakeOn;
+//            }
+//            shootIntakeButton.readValue();
             if (gamepad1.left_trigger > 0.1){
-                Robot.intake.roll();
+                if (shootOn){
+                    if(spoolTime == null){
+                        spoolTime = new ElapsedTime();
+                    }else if(spoolTime.milliseconds() > 1500){
+                        Robot.intake.roll();
+                    }
+                    spoolTime = null;
+                }else{
+                    Robot.intake.roll();
+                }
             }else{
                 Robot.intake.stop();
             }
 
+            if(outtakeButton.wasJustReleased()){
+                Robot.intake.unroll();
+                sleep(1000);
+                Robot.intake.stop();
+            }
+            outtakeButton.readValue();
+
+//            if (gateButton.wasJustReleased()){
+//                if (!gateClosed){
+//                    Robot.gate.close();
+//                }else{
+//                    Robot.gate.open();
+//                }
+//                gateClosed = !gateClosed;
+//            }
+//            gateButton.readValue();
 //            if(rotateCWButton.wasJustReleased()){
 //                Robot.carousel.rotateCW();
 //            }
@@ -186,5 +242,5 @@ public class testTeleop extends LinearOpMode {
             telemetry.update();
 
         }
-        }
+    }
 }
