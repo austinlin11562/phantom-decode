@@ -1,0 +1,218 @@
+package org.firstinspires.ftc.teamcode.teleop;
+
+import com.arcrobotics.ftclib.gamepad.ButtonReader;
+import com.arcrobotics.ftclib.gamepad.GamepadEx;
+import com.arcrobotics.ftclib.gamepad.GamepadKeys;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.teamcode.base.Robot;
+import org.firstinspires.ftc.teamcode.subsystems.Launcher;
+import org.firstinspires.ftc.teamcode.subsystems.poker;
+
+@TeleOp(name="new teleop")
+public class newTeleop extends LinearOpMode {
+    ElapsedTime extendTime;
+    ElapsedTime retractTime;
+    @Override
+
+
+    public void runOpMode() throws InterruptedException {
+        DcMotorEx frontLeft = hardwareMap.get(DcMotorEx.class,"fl");
+        DcMotorEx frontRight = hardwareMap.get(DcMotorEx.class,"fr");
+        DcMotorEx backLeft = hardwareMap.get(DcMotorEx.class,"bl");
+        DcMotorEx backRight = hardwareMap.get(DcMotorEx.class,"br");
+
+        frontLeft.setDirection(DcMotorSimple.Direction.REVERSE);
+        backLeft.setDirection(DcMotorSimple.Direction.REVERSE);
+//        frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
+//        backRight.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        frontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        frontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+//        pinpoint odo = new pinpoint(hardwareMap);
+
+        GamepadEx driver1 = new GamepadEx(gamepad1);
+//        GamepadEx driver2 = new GamepadEx(gamepad2);
+
+        Robot.init(hardwareMap,this,true);
+//        DcMotorEx shooter = hardwareMap.get(DcMotorEx.class,"shoot");
+//        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+//        CRServo poker = hardwareMap.get(CRServo.class,"poker");
+        telemetry.addData("Status: ","initialized");
+        telemetry.update();
+
+
+//        ButtonReader resetButton = new ButtonReader(driver1,GamepadKeys.Button.LEFT_BUMPER);
+        ButtonReader pokerButton = new ButtonReader(driver1,GamepadKeys.Button.LEFT_BUMPER);
+        ButtonReader shootButton = new ButtonReader(driver1, GamepadKeys.Button.X);
+        ButtonReader shootIntakeButton = new ButtonReader(driver1, GamepadKeys.Button.B);
+
+        waitForStart();
+
+        boolean shootOn = false;
+        boolean shootIntakeOn = false;
+//        boolean lastY = false;
+//        boolean currentY;
+//        boolean lastX = false;
+//        boolean currentX;
+
+
+        while (opModeIsActive()){
+//            double strafe = driver1.getLeftX();
+//            double forward = -driver1.getLeftY();
+//            double turn = driver1.getRightX();
+//            double heading = Robot.pinpoint.getCurrentHeading();
+//
+//            //field centric
+//            double globalStrafe = strafe*Math.cos(-heading) - forward*Math.sin(-heading);
+//            double globalForward = strafe*Math.sin(-heading) + forward*Math.cos(-heading);
+//
+//            double magnitude = Math.hypot(globalStrafe,globalForward);
+//            double theta = Math.toDegrees(Math.atan2(globalForward,globalStrafe));
+//            double movementPower = driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.1 ? 0.4 : 0.8;
+//            Robot.mecanumDrive.drive(magnitude,theta,turn,movementPower,Robot.getVoltage());
+//            odo.update();
+            double forward = driver1.getLeftY();
+            double strafe = driver1.getLeftX();
+            double turn = driver1.getRightX();
+
+            //maybe
+//            Pose2D pos = odo.getCurrentPose();
+//            double heading1 = pos.getHeading(AngleUnit.RADIANS);g
+
+//            double heading = odo.getCurrentHeading();
+            double globalStrafe = strafe;
+            //strafe*Math.cos(heading) - forward*Math.sin(heading);
+            double globalForward = forward;
+            //strafe*Math.sin(heading) + forward*Math.cos(heading);
+//
+            double movementPower = driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.1 ? 0.4 : 0.8;
+
+            frontLeft.setPower((movementPower)*(globalForward + globalStrafe + turn));
+            frontRight.setPower((movementPower)*(globalForward - globalStrafe - turn));
+            backLeft.setPower((movementPower)*(globalForward - globalStrafe + turn));
+            backRight.setPower((movementPower)*(globalForward + globalStrafe - turn));
+
+
+//            currentY = gamepad2.y;
+//
+//            if (currentY && lastY) {
+//                Robot.poker.toggle();
+//            }
+//            lastY = currentY;
+            if (pokerButton.isDown() || gamepad1.right_trigger > 0.5){
+//                if (pokerExtended){
+//                    Robot.poker.retract();
+//
+//                }else{
+//                    Robot.poker.extend();
+//                }
+//                pokerExtended =!pokerExtended;
+                Robot.pokerMotor.roll();
+            }else{
+                Robot.pokerMotor.stop();
+            }
+            pokerButton.readValue();
+
+
+
+//            currentX = gamepad1.x;
+//            if(currentX && lastX){
+//                shootOn = !shootOn;
+//            }
+//            lastX = currentX;
+
+            double shootPower = driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER)>0.1 ? 0.5 : 0.875;
+
+            if(gamepad1.right_trigger > 0.5) {
+                //launchSpeed = Launcher.calculateRequiredSpeed(0.072, 0.05, Launcher.calculateLaunchVelocity(2, 1.3, 30));
+                Robot.shooter.launch(20);
+                if(extendTime == null) extendTime = new ElapsedTime();
+                else if (extendTime.milliseconds() > 800) {
+                    Robot.poker.extend();
+                }
+                retractTime = null;
+                //telemetry.addData("motorSpeed", Math.abs(launcher1.getVelocity(AngleUnit.RADIANS) - 1));
+            }
+            else {
+                Robot.poker.retract();
+                if(retractTime == null) retractTime = new ElapsedTime();
+                else if (retractTime.milliseconds() > 1500) {
+                    Robot.shooter.stop();
+                }
+                extendTime = null;
+            }
+            /*
+            if (shootButton.wasJustReleased()){
+                if (!shootOn){
+                    Robot.shooter.launch(shootPower);
+                    Robot.poker.extend();
+                }else{
+                    Robot.shooter.stop();
+                }
+                shootOn = !shootOn;
+            }
+            shootButton.readValue();
+
+            if (shootIntakeButton.wasJustReleased()){
+                if (!shootOn && !shootIntakeOn){
+                    Robot.shooter.shootIntake();
+                }else{
+                    Robot.shooter.stop();
+                }
+                shootIntakeOn = !shootIntakeOn;
+            }
+            shootIntakeButton.readValue();
+            */
+
+
+            if (gamepad1.left_trigger > 0.1){
+                Robot.intake.roll();
+            }else{
+                Robot.intake.stop();
+            }
+
+//            if(rotateCWButton.wasJustReleased()){
+//                Robot.carousel.rotateCW();
+//            }
+//            if(rotateCCWButton.wasJustReleased()){
+//                Robot.carousel.rotateCCW();
+//            }
+//            if(resetButton.wasJustReleased()){
+//                Robot.carousel.reset();
+//            }
+//
+//            rotateCWButton.readValue();
+//            rotateCCWButton.readValue();
+//            resetButton.readValue();
+
+
+
+//            telemetry.addData("Heading (Degrees): ",Math.toDegrees(heading));
+//            telemetry.addData("X (mm): ",odo.getCurrentX(DistanceUnit.MM));
+//            telemetry.addData("Y (mm): ", odo.getCurrentY(DistanceUnit.MM));
+//            telemetry.addData("Shooter on: ", shootOn);
+//            telemetry.addData("C Current Index: ", Robot.carousel.getCurrentIndex());
+//            telemetry.addData("C Current Servo Pos: ", Robot.carousel.getCurrentServoPos());
+//            telemetry.addData("Intake mode? ", Robot.carousel.isIntakeMode());
+//            telemetry.addData("Poker Position: ",Robot.poker.getPos());
+//            boolean[] currentSlots = Robot.carousel.getSlots();
+//            String inventory = "";
+//            for (int i = 0; i < 3; i++) {
+//                inventory += currentSlots[i] ? "1 " : "0 ";
+//            }
+//            telemetry.addData("Carousel Inventory", inventory.trim());
+            telemetry.update();
+
+        }
+        }
+}
